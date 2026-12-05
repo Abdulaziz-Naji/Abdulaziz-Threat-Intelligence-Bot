@@ -221,29 +221,36 @@ def main():
     # ── Register inline keyboard callback handler ─────────────────────────────
     app.add_handler(CallbackQueryHandler(callback_handler))
 
-    # ── Register background jobs ──────────────────────────────────────────────
-    job_queue = app.job_queue
+    # ── Register background jobs (opt-in via ENABLE_BACKGROUND_FEEDS=true) ───
+    # Disabled by default on ephemeral hosts (e.g. Render Free Tier) to avoid
+    # burning RAM/API quota into an ephemeral SQLite DB. Enable once backed by
+    # a persistent database (PostgreSQL / Supabase).
+    import os
+    if os.getenv("ENABLE_BACKGROUND_FEEDS", "false").lower() == "true":
+        job_queue = app.job_queue
 
-    # Watchlist monitor: runs every MONITOR_INTERVAL_MINUTES
-    job_queue.run_repeating(
-        monitoring.run_watchlist_monitor,
-        interval=config.MONITOR_INTERVAL_MINUTES * 60,
-        first=60,
-        name="watchlist_monitor",
-    )
-    logger.info(f"📡 Watchlist monitor scheduled every {config.MONITOR_INTERVAL_MINUTES} min.")
-
-    # Ingest threat feeds with their respective intervals
-    from feeds import ALL_FEEDS
-    for feed, interval in ALL_FEEDS:
+        # Watchlist monitor: runs every MONITOR_INTERVAL_MINUTES
         job_queue.run_repeating(
-            monitoring.poll_feed_job,
-            interval=interval,
-            first=10,
-            name=f"feed_poll_{feed.name}",
-            data=feed,
+            monitoring.run_watchlist_monitor,
+            interval=config.MONITOR_INTERVAL_MINUTES * 60,
+            first=60,
+            name="watchlist_monitor",
         )
-        logger.info(f"🌐 Feed '{feed.display_name}' scheduled every {interval}s.")
+        logger.info(f"📡 Watchlist monitor scheduled every {config.MONITOR_INTERVAL_MINUTES} min.")
+
+        # Ingest threat feeds with their respective intervals
+        from feeds import ALL_FEEDS
+        for feed, interval in ALL_FEEDS:
+            job_queue.run_repeating(
+                monitoring.poll_feed_job,
+                interval=interval,
+                first=10,
+                name=f"feed_poll_{feed.name}",
+                data=feed,
+            )
+            logger.info(f"🌐 Feed '{feed.display_name}' scheduled every {interval}s.")
+    else:
+        logger.info("⏸ Background feed polling disabled (set ENABLE_BACKGROUND_FEEDS=true to enable).")
 
     # ── Print startup banner ──────────────────────────────────────────────────
     print("=" * 65)
