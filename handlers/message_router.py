@@ -89,14 +89,6 @@ async def smart_router(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if text.startswith("/"):
         return  # Let CommandHandlers process command inputs
 
-    # ── Check if input is a valid local file path ────────────────────────
-    import os
-    if os.path.exists(text) and os.path.isfile(text):
-        logger.info(f"[Smart Router] Local path detected: {text} -> Routing to analyze_local_path_dfir")
-        from handlers.auto_dfir_handler import analyze_local_path_dfir
-        await analyze_local_path_dfir(update, context, text)
-        return
-
     input_type, value = detect_input_type(text)
     logger.info(f"[Smart Router] Processing input '{text}' -> classified: {input_type}, value: {value}")
 
