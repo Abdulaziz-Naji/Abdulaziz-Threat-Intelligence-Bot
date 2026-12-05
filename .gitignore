@@ -16,6 +16,8 @@ ENV/
 .env
 .env.local
 .env.*.local
+*_api.txt
+bot_token.txt
 
 # Database files
 *.db
