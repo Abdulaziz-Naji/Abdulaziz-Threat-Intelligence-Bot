@@ -1,1 +1,0 @@
-OTX_API_KEY=your_otx_api_key_here
