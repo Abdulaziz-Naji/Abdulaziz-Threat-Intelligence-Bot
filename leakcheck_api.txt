@@ -1,1 +1,0 @@
-LEAKCHECK_API_KEY=your_leakcheck_api_key_here
